@@ -279,6 +279,16 @@ export default async function DashboardPage({
               Ganti Bisnis
             </Link>
 
+            <Link
+              href={businessHref(
+                "/pengaturan-telegram",
+                businessId,
+              )}
+              className="rounded-xl border border-sky-300/30 bg-sky-400/15 px-5 py-3 text-sm font-semibold text-sky-100 hover:bg-sky-400/25"
+            >
+              Bot Telegram
+            </Link>
+
             <LogoutButton />
           </div>
         </header>

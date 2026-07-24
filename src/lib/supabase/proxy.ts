@@ -66,12 +66,13 @@ export async function updateSession(
   const isLoginPage =
     pathname === "/login" ||
     pathname.startsWith("/login/");
+  const isApiRoute = pathname.startsWith("/api/");
 
   /*
    * Belum login:
    * arahkan halaman aplikasi ke login.
    */
-  if (!user && !isLoginPage) {
+  if (!user && !isLoginPage && !isApiRoute) {
     const redirectUrl = request.nextUrl.clone();
 
     redirectUrl.pathname = "/login";
