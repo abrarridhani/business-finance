@@ -32,9 +32,17 @@ type TelegramUpdate = {
 };
 
 type Connection = {
+  id: string;
   user_id: string;
   telegram_chat_id: number | string;
   active_business_id: string | null;
+};
+
+type BusinessPermission = {
+  can_view_summary: boolean;
+  can_create_sales: boolean;
+  can_create_expenses: boolean;
+  can_manage_balance: boolean;
 };
 
 type TelegramSession = {
@@ -84,12 +92,42 @@ async function getConnection(
   const { data } = await admin
     .from("telegram_connections")
     .select(
-      "user_id, telegram_chat_id, active_business_id",
+      "id, user_id, telegram_chat_id, active_business_id",
     )
     .eq("telegram_user_id", telegramUserId)
     .maybeSingle();
 
   return data as Connection | null;
+}
+
+async function getBusinessPermission(
+  connectionId: string,
+  businessId: string,
+): Promise<BusinessPermission | null> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("telegram_connection_businesses")
+    .select(
+      "can_view_summary, can_create_sales, can_create_expenses, can_manage_balance",
+    )
+    .eq("connection_id", connectionId)
+    .eq("business_id", businessId)
+    .maybeSingle();
+
+  return data as BusinessPermission | null;
+}
+
+function commandAllowed(
+  permission: BusinessPermission,
+  command: TelegramSession["command"],
+) {
+  if (command === "sale") {
+    return permission.can_create_sales;
+  }
+  if (command === "expense") {
+    return permission.can_create_expenses;
+  }
+  return permission.can_manage_balance;
 }
 
 async function requireActiveBusiness(
@@ -106,10 +144,10 @@ async function requireActiveBusiness(
 
   const admin = createAdminClient();
   const { data } = await admin
-    .from("businesses")
-    .select("id")
-    .eq("id", connection.active_business_id)
-    .eq("user_id", connection.user_id)
+    .from("telegram_connection_businesses")
+    .select("business_id")
+    .eq("connection_id", connection.id)
+    .eq("business_id", connection.active_business_id)
     .maybeSingle();
 
   if (!data) {
@@ -120,7 +158,7 @@ async function requireActiveBusiness(
     return null;
   }
 
-  return data.id as string;
+  return data.business_id as string;
 }
 
 async function startSession(
@@ -134,6 +172,18 @@ async function startSession(
   );
 
   if (!businessId) {
+    return;
+  }
+
+  const permission = await getBusinessPermission(
+    connection.id,
+    businessId,
+  );
+  if (!permission || !commandAllowed(permission, command)) {
+    await sendTelegramMessage(
+      chatId,
+      "Anda tidak memiliki izin untuk perintah ini pada bisnis aktif.",
+    );
     return;
   }
 
@@ -176,11 +226,21 @@ async function showBusinesses(
   chatId: string,
 ) {
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("businesses")
-    .select("id, name")
-    .eq("user_id", connection.user_id)
-    .order("created_at");
+  const { data: accessRows, error } = await admin
+    .from("telegram_connection_businesses")
+    .select("business_id")
+    .eq("connection_id", connection.id);
+
+  const businessIds = (accessRows ?? []).map(
+    (row) => row.business_id as string,
+  );
+  const { data } = businessIds.length
+    ? await admin
+        .from("businesses")
+        .select("id, name")
+        .in("id", businessIds)
+        .order("created_at")
+    : { data: null };
 
   if (error || !data?.length) {
     await sendTelegramMessage(
@@ -214,6 +274,18 @@ async function showSummary(
   );
 
   if (!businessId) {
+    return;
+  }
+
+  const permission = await getBusinessPermission(
+    connection.id,
+    businessId,
+  );
+  if (!permission?.can_view_summary) {
+    await sendTelegramMessage(
+      chatId,
+      "Anda tidak memiliki izin melihat ringkasan bisnis ini.",
+    );
     return;
   }
 
@@ -294,7 +366,7 @@ async function connectAccount(
     .from("telegram_connections")
     .delete()
     .or(
-      `user_id.eq.${linkToken.user_id},telegram_user_id.eq.${telegramUserId},telegram_chat_id.eq.${chatId}`,
+      `telegram_user_id.eq.${telegramUserId},telegram_chat_id.eq.${chatId}`,
     );
 
   const { error } = await admin
@@ -321,7 +393,7 @@ async function connectAccount(
 
   await sendTelegramMessage(
     chatId,
-    "Akun Telegram berhasil terhubung ke Finora.\n\nPilih bisnis dengan /bisnis.",
+    "Akun Telegram berhasil terhubung ke Finora.\n\nTunggu pemilik memberikan akses bisnis, lalu gunakan /bisnis.",
   );
 }
 
@@ -501,6 +573,31 @@ async function confirmSession(
     return;
   }
 
+  const { data: connection } = await admin
+    .from("telegram_connections")
+    .select("id")
+    .eq("telegram_chat_id", chatId)
+    .eq("user_id", session.user_id)
+    .maybeSingle();
+  const permission = connection
+    ? await getBusinessPermission(
+        connection.id as string,
+        session.business_id,
+      )
+    : null;
+
+  if (!permission || !commandAllowed(permission, session.command)) {
+    await admin
+      .from("telegram_sessions")
+      .delete()
+      .eq("id", session.id);
+    await sendTelegramMessage(
+      chatId,
+      "Izin Anda telah berubah. Transaksi tidak disimpan.",
+    );
+    return;
+  }
+
   const payload = session.payload;
   let errorMessage: string | null = null;
 
@@ -582,10 +679,10 @@ async function handleCallback(
     const businessId = data.slice("business:".length);
     const admin = createAdminClient();
     const { data: business } = await admin
-      .from("businesses")
-      .select("id, name")
-      .eq("id", businessId)
-      .eq("user_id", connection.user_id)
+      .from("telegram_connection_businesses")
+      .select("business_id, businesses(name)")
+      .eq("connection_id", connection.id)
+      .eq("business_id", businessId)
       .maybeSingle();
 
     if (!business) {
@@ -599,7 +696,7 @@ async function handleCallback(
     await admin
       .from("telegram_connections")
       .update({
-        active_business_id: business.id,
+        active_business_id: business.business_id,
         updated_at: new Date().toISOString(),
       })
       .eq("telegram_user_id", telegramUserId);
@@ -607,7 +704,10 @@ async function handleCallback(
     await answerCallbackQuery(callback.id, "Bisnis dipilih.");
     await sendTelegramMessage(
       chatId,
-      `Bisnis aktif: ${business.name}\n\nGunakan /jual, /keluar, /modal, /tarik, atau /ringkasan.`,
+      `Bisnis aktif: ${
+        (business.businesses as unknown as { name: string })
+          .name
+      }\n\nGunakan /jual, /keluar, /modal, /tarik, atau /ringkasan.`,
     );
     return;
   }

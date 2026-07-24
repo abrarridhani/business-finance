@@ -13,10 +13,24 @@ export default async function TelegramSettingsPage({
 }: TelegramSettingsPageProps) {
   const supabase = await createClient();
   const { business: businessId } = await searchParams;
-  const { data } = await supabase
-    .from("telegram_connections")
-    .select("telegram_username")
-    .maybeSingle();
+  const [connectionsResult, businessesResult, permissionsResult] =
+    await Promise.all([
+      supabase
+        .from("telegram_connections")
+        .select(
+          "id, telegram_username, telegram_user_id, connected_at",
+        )
+        .order("connected_at"),
+      supabase
+        .from("businesses")
+        .select("id, name")
+        .order("created_at"),
+      supabase
+        .from("telegram_connection_businesses")
+        .select(
+          "connection_id, business_id, can_view_summary, can_create_sales, can_create_expenses, can_manage_balance",
+        ),
+    ]);
 
   return (
     <main className="min-h-screen p-4 md:p-8 lg:p-10">
@@ -45,9 +59,38 @@ export default async function TelegramSettingsPage({
         </header>
 
         <TelegramSettings
-          connectedUsername={
-            data?.telegram_username ?? null
-          }
+          connections={(connectionsResult.data ?? []).map(
+            (connection) => ({
+              id: connection.id as string,
+              telegramUsername:
+                (connection.telegram_username as string | null) ??
+                null,
+              telegramUserId: String(
+                connection.telegram_user_id,
+              ),
+              connectedAt: connection.connected_at as string,
+            }),
+          )}
+          businesses={(businessesResult.data ?? []).map(
+            (business) => ({
+              id: business.id as string,
+              name: business.name as string,
+            }),
+          )}
+          permissions={(permissionsResult.data ?? []).map(
+            (permission) => ({
+              connectionId: permission.connection_id as string,
+              businessId: permission.business_id as string,
+              canViewSummary:
+                permission.can_view_summary as boolean,
+              canCreateSales:
+                permission.can_create_sales as boolean,
+              canCreateExpenses:
+                permission.can_create_expenses as boolean,
+              canManageBalance:
+                permission.can_manage_balance as boolean,
+            }),
+          )}
         />
 
         <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 md:p-8">

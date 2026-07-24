@@ -40,9 +40,6 @@ create table if not exists public.telegram_processed_updates (
 create index if not exists telegram_connections_user_id_idx
   on public.telegram_connections(user_id);
 
-create unique index if not exists telegram_connections_one_per_user_idx
-  on public.telegram_connections(user_id);
-
 create index if not exists telegram_link_tokens_user_id_idx
   on public.telegram_link_tokens(user_id);
 
