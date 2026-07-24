@@ -1,0 +1,220 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f4f7fb;
+  --foreground: #172033;
+  --surface: rgba(255, 255, 255, 0.92);
+  --surface-strong: #ffffff;
+  --border: #dfe7f1;
+  --muted: #64748b;
+  --brand: #4f46e5;
+  --brand-strong: #3730a3;
+  --success: #059669;
+  --danger: #dc2626;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Segoe UI", Inter, system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  min-width: 320px;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(79, 70, 229, 0.09), transparent 30rem),
+    radial-gradient(circle at 95% 12%, rgba(14, 165, 233, 0.08), transparent 28rem),
+    linear-gradient(180deg, #f8faff 0%, #f3f6fb 100%);
+  color: var(--foreground);
+  font-family: "Segoe UI", Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+::selection {
+  background: rgba(79, 70, 229, 0.2);
+  color: #1e1b4b;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+button:not(:disabled):active,
+a:active {
+  transform: translateY(1px);
+}
+
+input,
+select,
+textarea {
+  border-color: #d9e2ee !important;
+  background: rgba(255, 255, 255, 0.96);
+  color: #172033;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: #b8c4d4 !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #6366f1 !important;
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8;
+}
+
+main.min-h-screen {
+  background-color: transparent !important;
+}
+
+main > div {
+  animation: page-enter 360ms ease-out both;
+}
+
+main > div > header:not([class*="bg-gradient"]) {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 1.5rem;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 1.5rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(14px);
+}
+
+form[class*="bg-white"],
+div[class*="border-slate-200"][class*="bg-white"],
+section[class*="bg-white"] {
+  border-color: var(--border) !important;
+  background: var(--surface) !important;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 12px 30px rgba(15, 23, 42, 0.045);
+  backdrop-filter: blur(14px);
+}
+
+.bg-orange-600 {
+  background-color: var(--brand) !important;
+}
+
+.hover\:bg-orange-700:hover {
+  background-color: var(--brand-strong) !important;
+}
+
+.text-orange-600,
+.text-orange-700 {
+  color: var(--brand) !important;
+}
+
+.bg-orange-50 {
+  background-color: #eef2ff !important;
+}
+
+.border-orange-200,
+.border-orange-300 {
+  border-color: #c7d2fe !important;
+}
+
+form button[type="submit"] {
+  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.16);
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+thead {
+  background: #f8fafc !important;
+}
+
+th {
+  color: #64748b !important;
+  font-size: 0.72rem !important;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+tbody tr {
+  transition: background-color 140ms ease;
+}
+
+tbody tr:hover {
+  background: #f8faff !important;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: #cbd5e1;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+  background-clip: padding-box;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
