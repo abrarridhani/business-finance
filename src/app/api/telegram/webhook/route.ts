@@ -739,7 +739,21 @@ export async function POST(request: Request) {
   }
 
   const update = (await request.json()) as TelegramUpdate;
-  const admin = createAdminClient();
+  let admin: ReturnType<typeof createAdminClient>;
+
+  try {
+    admin = createAdminClient();
+  } catch (error) {
+    console.error(
+      "Telegram webhook configuration error:",
+      error,
+    );
+    return NextResponse.json(
+      { error: "Konfigurasi server Telegram belum lengkap." },
+      { status: 500 },
+    );
+  }
+
   const { error: processedError } = await admin
     .from("telegram_processed_updates")
     .insert({ update_id: update.update_id });
@@ -749,6 +763,10 @@ export async function POST(request: Request) {
   }
 
   if (processedError) {
+    console.error(
+      "Telegram processed update error:",
+      processedError,
+    );
     return NextResponse.json(
       { error: "Pencatatan update Telegram gagal." },
       { status: 500 },
